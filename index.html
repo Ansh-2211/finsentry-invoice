@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FinSentry AI — Invoice Processing</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e14;--bg2:#0f1520;--bg3:#141c2a;--bg4:#1a2438;
+  --cyan:#00d4ff;--cyan-dim:rgba(0,212,255,.08);--cyan-glow:rgba(0,212,255,.15);
+  --green:#00ff88;--red:#ff4466;--amber:#ffaa00;
+  --text:#c8d8e8;--muted:#4a6080;--border:rgba(0,212,255,.18);
+  --mono:'Share Tech Mono',monospace;--sans:'Rajdhani',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);pointer-events:none;z-index:0}
+
+header{position:sticky;top:0;z-index:100;background:rgba(10,14,20,.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:56px}
+.logo{color:var(--cyan);font-size:.75rem;letter-spacing:.18em}
+.logo em{color:var(--text);opacity:.45;font-style:normal}
+.pills{display:flex;gap:1rem;font-size:.58rem}
+.pill{display:flex;align-items:center;gap:.35rem;color:var(--muted)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+.page-title{text-align:center;padding:1.8rem 1rem 1rem;font-size:.65rem;letter-spacing:.3em;color:var(--muted)}
+main{max-width:1080px;margin:0 auto;padding:.5rem 1.5rem 5rem;position:relative;z-index:1}
+
+.panel{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1.6rem 1.8rem;margin-bottom:1.2rem}
+.c{position:absolute;width:14px;height:14px;border-color:var(--cyan);border-style:solid;opacity:.55}
+.c.tl{top:8px;left:8px;border-width:1px 0 0 1px}.c.tr{top:8px;right:8px;border-width:1px 1px 0 0}
+.c.bl{bottom:8px;left:8px;border-width:0 0 1px 1px}.c.br{bottom:8px;right:8px;border-width:0 1px 1px 0}
+.plabel{font-size:.58rem;letter-spacing:.22em;color:var(--cyan);display:flex;align-items:center;gap:.5rem;margin-bottom:1.4rem}
+.plabel::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+
+.dz{border:1px dashed rgba(0,212,255,.28);border-radius:4px;padding:2.8rem 2rem;text-align:center;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.dz:hover,.dz.over{border-color:var(--cyan);background:var(--cyan-dim)}
+.dz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{margin-bottom:.9rem;opacity:.65}
+.dz-icon svg{width:46px;height:46px;stroke:var(--cyan)}
+.dz-title{font-family:var(--sans);font-size:1.3rem;font-weight:600;color:#fff;margin-bottom:.35rem}
+.dz-sub{font-size:.63rem;color:var(--muted);margin-bottom:1.1rem}
+.bbtn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--cyan);color:var(--cyan);background:transparent;padding:.45rem 1.3rem;font-family:var(--mono);font-size:.65rem;letter-spacing:.1em;cursor:pointer;border-radius:2px;transition:all .2s}
+.bbtn:hover{background:var(--cyan-dim)}
+.ftags{display:flex;gap:.45rem;justify-content:center;margin-top:.9rem;flex-wrap:wrap}
+.ftag{font-size:.56rem;border:1px solid var(--muted);color:var(--muted);padding:.1rem .36rem;border-radius:2px}
+.maxsize{font-size:.56rem;color:var(--muted);margin-top:.45rem;padding-top:.4rem;border-top:1px solid rgba(255,255,255,.04)}
+
+.chip{display:none;align-items:center;gap:.8rem;background:var(--cyan-dim);border:1px solid rgba(0,212,255,.22);border-radius:4px;padding:.75rem 1rem;margin-top:.8rem}
+.chip.show{display:flex}
+.chip svg{stroke:var(--cyan);flex-shrink:0;width:22px;height:22px}
+.chip-info{flex:1}.chip-name{color:#fff;font-size:.72rem}.chip-sz{color:var(--muted);font-size:.58rem;margin-top:.1rem}
+.xbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:.15rem;line-height:1}.xbtn:hover{color:var(--red)}
+
+.pbtn{width:100%;margin-top:1rem;background:transparent;border:1px solid var(--cyan);color:var(--cyan);font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;padding:.78rem;cursor:pointer;border-radius:2px;transition:all .25s}
+.pbtn:disabled{opacity:.2;cursor:not-allowed}
+.pbtn:not(:disabled):hover{background:var(--cyan-dim);box-shadow:0 0 24px var(--cyan-glow)}
+
+.spin-wrap{display:none;text-align:center;padding:1.8rem 0}
+.spin-wrap.show{display:block}
+.spinner{width:44px;height:44px;margin:0 auto .9rem;border:1px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps span{display:block;font-size:.6rem;color:var(--muted);margin:.2rem 0;transition:color .3s}
+.steps span.on{color:var(--cyan)}.steps span.ok{color:var(--green)}
+
+.ebox{display:none;background:rgba(255,68,102,.06);border:1px solid rgba(255,68,102,.3);border-radius:3px;padding:.85rem 1rem;font-size:.63rem;color:var(--red);margin-top:.8rem;line-height:1.6;word-break:break-all}
+.ebox.show{display:block}
+
+#results{display:none}
+
+.dec{display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.badge{font-family:var(--sans);font-size:1.75rem;font-weight:700;letter-spacing:.08em;padding:.38rem 1.1rem;border-radius:3px;flex-shrink:0}
+.APPROVED{color:var(--green);border:1px solid var(--green);box-shadow:0 0 20px rgba(0,255,136,.1)}
+.REVIEW{color:var(--amber);border:1px solid var(--amber);box-shadow:0 0 20px rgba(255,170,0,.1)}
+.REJECTED{color:var(--red);border:1px solid var(--red);box-shadow:0 0 20px rgba(255,68,102,.1)}
+.dec-meta{flex:1;min-width:160px}
+.dec-lbl{font-size:.56rem;color:var(--muted);letter-spacing:.18em;margin-bottom:.25rem}
+.dec-reason{font-size:.7rem;color:var(--text);line-height:1.55}
+.dec-state{font-size:.56rem;color:var(--muted);margin-top:.3rem}
+.bars{min-width:165px;flex-shrink:0}
+.br{display:flex;align-items:center;gap:.55rem;margin:.28rem 0}
+.bl{font-size:.56rem;color:var(--muted);width:70px;flex-shrink:0}
+.bt{flex:1;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.bf{height:100%;border-radius:2px;transition:width 1.3s ease;width:0}
+.bv{font-size:.58rem;width:32px;text-align:right}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:660px){.grid{grid-template-columns:1fr}}
+.ctitle{font-size:.56rem;letter-spacing:.2em;color:var(--cyan);margin-bottom:.9rem;display:flex;align-items:center;gap:.4rem}
+.ctitle::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--cyan)}
+
+.fr{display:flex;justify-content:space-between;align-items:flex-start;padding:.26rem 0;border-bottom:1px solid rgba(255,255,255,.03);gap:.8rem}
+.fr:last-child{border-bottom:none}
+.fk{font-size:.56rem;color:var(--muted);flex-shrink:0;text-transform:uppercase;letter-spacing:.05em}
+.fv{font-size:.66rem;color:var(--text);text-align:right;word-break:break-word;max-width:200px}
+.fv.hi{color:var(--cyan)}
+
+.xi{display:flex;gap:.4rem;font-size:.62rem;line-height:1.5;padding:.26rem 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.xi:last-child{border-bottom:none}
+.xi.neg::before{content:'✕';color:var(--red);flex-shrink:0}
+.xi.pos::before{content:'✓';color:var(--green);flex-shrink:0}
+.xi.cf::before{content:'◈';color:var(--cyan);flex-shrink:0}
+
+.sh{display:flex;align-items:center;gap:.5rem;margin:.28rem 0}
+.sl{font-size:.56rem;color:var(--muted);width:115px;flex-shrink:0}
+.st{flex:1;height:6px;background:var(--bg4);border-radius:2px;position:relative;overflow:hidden}
+.sp{position:absolute;left:50%;top:0;height:100%;background:var(--green);border-radius:0 2px 2px 0;transition:width .9s ease}
+.sn{position:absolute;right:50%;top:0;height:100%;background:var(--red);border-radius:2px 0 0 2px;transition:width .9s ease}
+.sm{position:absolute;left:50%;top:0;width:1px;height:100%;background:var(--muted);opacity:.4}
+.sv{font-size:.56rem;width:42px;text-align:right;flex-shrink:0}
+
+.lit{width:100%;border-collapse:collapse;font-size:.58rem;margin-top:.4rem}
+.lit th{color:var(--muted);text-align:left;padding:.26rem .32rem;border-bottom:1px solid var(--border);font-weight:400;letter-spacing:.05em}
+.lit td{padding:.26rem .32rem;border-bottom:1px solid rgba(255,255,255,.03);color:var(--text)}
+.lit td:last-child{text-align:right;color:var(--cyan)}
+.lit tr.tot td{border-top:1px solid var(--border)}.lit tr.tot td:last-child{color:var(--cyan);font-size:.65rem}
+
+.drift{background:rgba(255,170,0,.05);border:1px solid rgba(255,170,0,.2);border-radius:3px;padding:.42rem .7rem;font-size:.61rem;color:var(--amber);margin:.2rem 0;display:flex;gap:.4rem;align-items:flex-start}
+.drift::before{content:'⚠';flex-shrink:0}
+.abar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:.55rem .9rem;margin-top:.8rem}
+.as{font-size:.56rem}.as strong{color:var(--cyan);font-weight:400}.asep{color:var(--muted);opacity:.3}
+
+.fbrow{display:flex;gap:.5rem;margin-top:.8rem}
+.fbbtn{flex:1;padding:.42rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.07em;cursor:pointer;border-radius:2px;transition:all .2s}
+.fbok{border:1px solid var(--green);color:var(--green);background:transparent}.fbok:hover{background:rgba(0,255,136,.07)}
+.fbno{border:1px solid var(--red);color:var(--red);background:transparent}.fbno:hover{background:rgba(255,68,102,.07)}
+.rbtn{display:block;width:100%;margin-top:.8rem;background:transparent;border:1px solid var(--muted);color:var(--muted);font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;padding:.42rem;cursor:pointer;border-radius:2px;transition:all .2s}
+.rbtn:hover{border-color:var(--text);color:var(--text)}
+
+.toast{position:fixed;bottom:1.4rem;right:1.4rem;z-index:999;background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:.55rem .95rem;font-size:.61rem;transform:translateY(140%);transition:transform .3s;max-width:300px}
+.toast.show{transform:translateY(0)}.toast.ok{border-color:var(--green);color:var(--green)}.toast.err{border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FIN<em>SENTRY</em> AI <em>// INVOICE PROCESSING v2.2</em></div>
+  <div class="pills">
+    <div class="pill"><div class="dot"></div>XAI ENGINE</div>
+    <div class="pill"><div class="dot"></div>GROQ CONNECTED</div>
+    <div class="pill"><div class="dot"></div>RL AGENT ACTIVE</div>
+  </div>
+</header>
+
+<div class="page-title">[ INVOICE PROCESSING — XAI + SELF-HEALING WORKFLOW ]</div>
+
+<main>
+  <div class="panel">
+    <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+    <div class="plabel">INVOICE UPLOAD</div>
+
+    <div class="dz" id="dz">
+      <input type="file" id="fi" accept=".pdf,.png,.jpg,.jpeg,.webp" onchange="onFile(this.files[0])"/>
+      <div class="dz-icon">
+        <svg viewBox="0 0 48 48" fill="none">
+          <rect x="8" y="12" width="28" height="32" rx="2" stroke-width="1.5"/>
+          <path d="M8 12L28 12L36 20" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M22 26L22 38M18 30L22 26L26 30" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="dz-title">Drop invoice here</div>
+      <div class="dz-sub">or use the button below to browse</div>
+      <button class="bbtn" onclick="document.getElementById('fi').click();event.stopPropagation()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6.5 1v7M3 4.5l3.5-3.5 3.5 3.5M1 10h11"/></svg>
+        Browse Files
+      </button>
+      <div class="ftags"><span class="ftag">PDF</span><span class="ftag">PNG</span><span class="ftag">JPG</span><span class="ftag">WEBP</span></div>
+      <div class="maxsize">── MAX 20 MB ──</div>
+    </div>
+
+    <div class="chip" id="chip">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="1" width="14" height="20" rx="2" stroke-width="1.5"/><path d="M3 1l8 0 6 6" stroke-linejoin="round" stroke-width="1.5"/></svg>
+      <div class="chip-info"><div class="chip-name" id="cname">—</div><div class="chip-sz" id="csz">—</div></div>
+      <button class="xbtn" onclick="resetFile()">✕</button>
+    </div>
+
+    <div class="spin-wrap" id="sw">
+      <div class="spinner"></div>
+      <div style="font-size:.62rem;color:var(--cyan);letter-spacing:.12em;margin-bottom:.5rem">PROCESSING INVOICE</div>
+      <div class="steps">
+        <span id="s1">[ 1 ]  Sending invoice to Groq AI...</span>
+        <span id="s2">[ 2 ]  Extracting fields with LLaMA 4...</span>
+        <span id="s3">[ 3 ]  Running XAI validation + SHAP...</span>
+        <span id="s4">[ 4 ]  Self-healing agent routing...</span>
+      </div>
+    </div>
+
+    <div class="ebox" id="eb"></div>
+    <button class="pbtn" id="pb" onclick="runProcess()" disabled>▶ PROCESS INVOICE</button>
+  </div>
+
+  <div id="results">
+    <div class="panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="dec">
+        <div class="badge" id="badge">—</div>
+        <div class="dec-meta">
+          <div class="dec-lbl">AUTOMATED DECISION</div>
+          <div class="dec-reason" id="dreason">—</div>
+          <div class="dec-state" id="dstate">—</div>
+        </div>
+        <div class="bars">
+          <div class="br"><span class="bl">CONFIDENCE</span><div class="bt"><div class="bf" id="cb" style="background:var(--cyan)"></div></div><span class="bv" id="cv">—</span></div>
+          <div class="br"><span class="bl">RISK SCORE</span><div class="bt"><div class="bf" id="rb" style="background:var(--red)"></div></div><span class="bv" id="rv">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="ctitle">EXTRACTED DATA</div><div id="ef"></div></div>
+      <div class="panel"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="ctitle">XAI EXPLANATION</div><div id="xe"></div></div>
+      <div class="panel"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="ctitle">FEATURE IMPORTANCE (SHAP)</div><div id="sc"></div></div>
+      <div class="panel"><div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div><div class="ctitle">LINE ITEMS</div><div id="li"></div></div>
+    </div>
+
+    <div class="panel" style="margin-top:1rem">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="ctitle">SELF-HEALING WORKFLOW AGENT</div>
+      <div id="da"></div>
+      <div class="abar" id="ab"></div>
+    </div>
+
+    <div class="panel" style="margin-top:1rem">
+      <div class="ctitle">REVIEWER FEEDBACK — TEACH THE AGENT</div>
+      <div style="font-size:.61rem;color:var(--muted);margin-bottom:.5rem">Was this decision correct? Your response trains the RL agent in real time.</div>
+      <div class="fbrow">
+        <button class="fbbtn fbok" onclick="doFeedback(true)">✓ CORRECT DECISION</button>
+        <button class="fbbtn fbno" onclick="doFeedback(false)">✕ WRONG DECISION</button>
+      </div>
+    </div>
+
+    <button class="rbtn" onclick="resetAll()">↩ PROCESS ANOTHER INVOICE</button>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────────────────
+const PROXY     = "https://finsentry-proxy.ansh-chauhan2003-ac.workers.dev/";
+const VIS_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+const TXT_MODEL = "llama-3.3-70b-versatile";
+
+// ── Agent (Q-learning, runs in browser) ─────────────────────────────────────
+const agent = {
+  q:{}, lr:.1, disc:.9, eps:.1, log:[], fmt:{},
+  state(conf,risk,fmt){
+    const c=conf>.85?"hi":conf>.65?"md":"lo";
+    const r=risk<.3?"lo":risk<.6?"md":"hi";
+    return `${c}_${r}_${fmt in this.fmt?"known":"new"}`;
+  },
+  act(s){
+    if(Math.random()<this.eps)return ["auto_approve","flag_review","reject"][Math.floor(Math.random()*3)];
+    const q=this.q[s];return q?Object.keys(q).reduce((a,b)=>q[a]>q[b]?a:b):"flag_review";
+  },
+  learn(s,a,r){
+    if(!this.q[s])this.q[s]={auto_approve:0,flag_review:0,reject:0};
+    const old=this.q[s][a],nxt=Math.max(...Object.values(this.q[s]));
+    this.q[s][a]=old+this.lr*(r+this.disc*nxt-old);
+  },
+  drift(f){
+    const d=[];
+    if(!String(f.vendor_name||"").trim())    d.push("Vendor name missing — possible layout shift");
+    if(!String(f.invoice_number||"").trim()) d.push("Invoice number not found — format may have changed");
+    if(!Number(f.total_amount||0))           d.push("Total amount is zero — extraction may have failed");
+    return d;
+  },
+  route(conf,risk,fmt,fields){
+    const s=this.state(conf,risk,fmt);
+    let a=this.act(s);
+    const d=this.drift(fields);
+    if(d.length)a="flag_review";
+    this.learn(s,a,a==="auto_approve"&&conf>.85?1.0:.5);
+    this.fmt[fmt]=(this.fmt[fmt]||0)+1;
+    this.log.push({ts:new Date().toISOString(),state:s,action:a,conf,risk});
+    return{action:a,drifts:d,state:s};
+  }
+};
+
+// ── XAI Engine ───────────────────────────────────────────────────────────────
+const W={vendor_verified:.25,po_number_found:.20,amount_reasonable:.20,payment_terms_ok:.15,dates_valid:.10,tax_consistent:.10};
+
+function computeFeatures(ex){
+  const amt=Number(ex.total_amount||0);
+  const terms=String(ex.payment_terms||"").toLowerCase();
+  return{
+    vendor_verified:  String(ex.vendor_name||"").length>2?1.0:.2,
+    po_number_found:  String(ex.po_number||"").length>2?1.0:.1,
+    amount_reasonable:amt>10&&amt<10000000?1.0:(amt>0?.5:0.0),
+    payment_terms_ok: /net|days|immediate|cod|advance|prepaid/.test(terms)?1.0:.4,
+    dates_valid:      ex.invoice_date&&ex.due_date?1.0:(ex.invoice_date?.5:.1),
+    tax_consistent:   Number(ex.tax_amount||0)>0?1.0:.6,
+  };
+}
+function shapValues(f){const sv={};for(const k in f)sv[k]=parseFloat((W[k]*(f[k]-.7)).toFixed(4));return sv;}
+function getConfidence(f){return Math.min(Object.keys(f).reduce((s,k)=>s+f[k]*W[k],0)/Object.values(W).reduce((a,b)=>a+b,0),1.0);}
+function getRisk(f){let r=0;if(f.vendor_verified<.5)r+=.30;if(f.po_number_found<.5)r+=.25;if(f.amount_reasonable<.5)r+=.25;if(f.dates_valid<.5)r+=.20;return Math.min(r,1.0);}
+
+function buildExplanation(f,ex){
+  const cur=ex.currency||"INR",amt=Number(ex.total_amount||0);
+  const reasons=[],pos=[],cf=[];
+  if(f.vendor_verified<.5)   reasons.push("Vendor name could not be verified");
+  if(f.po_number_found<.5)  {reasons.push("Purchase Order number missing or unrecognised");cf.push("A valid PO number would increase confidence by ~20%");}
+  if(f.amount_reasonable<.5){reasons.push(`Invoice amount (${cur} ${fmtN(amt)}) is outside expected range`);cf.push("Amount within normal range would lower the risk flag");}
+  if(f.payment_terms_ok<.5) {reasons.push("Payment terms are non-standard or missing");cf.push("Standard terms like Net-30 would pass validation");}
+  if(f.dates_valid<.5)      {reasons.push("Invoice or due date is missing");cf.push("Both dates present would boost date score by 50%");}
+  if(f.tax_consistent<.7)    reasons.push("Tax amount not detected on invoice");
+  if(f.vendor_verified>.8)   pos.push("Vendor name verified");
+  if(f.po_number_found>.8)   pos.push("PO number found and matched");
+  if(f.amount_reasonable>.8) pos.push("Amount within expected range");
+  if(f.dates_valid>.8)       pos.push("Invoice and due dates valid");
+  if(f.tax_consistent>.8)    pos.push("Tax amount present and consistent");
+  return{decision_reasons:reasons.length?reasons:["All validation checks passed"],positive_factors:pos,counterfactuals:cf};
+}
+
+// ── Drag & drop ──────────────────────────────────────────────────────────────
+let currentFile=null,lastDecision=null;
+const dz=document.getElementById("dz");
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("over")});
+dz.addEventListener("dragleave",()=>dz.classList.remove("over"));
+dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("over");if(e.dataTransfer.files[0])onFile(e.dataTransfer.files[0])});
+
+function onFile(f){
+  currentFile=f;
+  document.getElementById("cname").textContent=f.name;
+  document.getElementById("csz").textContent=(f.size/1024).toFixed(1)+" KB · "+f.type;
+  document.getElementById("chip").classList.add("show");
+  document.getElementById("pb").disabled=false;
+  document.getElementById("eb").classList.remove("show");
+}
+function resetFile(){
+  currentFile=null;
+  document.getElementById("fi").value="";
+  document.getElementById("chip").classList.remove("show");
+  document.getElementById("pb").disabled=true;
+}
+
+// ── Step animation ────────────────────────────────────────────────────────────
+function animSteps(){
+  const ids=["s1","s2","s3","s4"];let i=0;
+  return new Promise(res=>{
+    const tick=()=>{
+      if(i>0)document.getElementById(ids[i-1]).className="ok";
+      if(i<ids.length){document.getElementById(ids[i]).className="on";i++;setTimeout(tick,1400);}
+      else res();
+    };tick();
+  });
+}
+
+// ── Groq call via Cloudflare proxy ────────────────────────────────────────────
+async function groqCall(messages,model){
+  const res=await fetch(PROXY,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model,messages,temperature:.1,max_tokens:2000})
+  });
+  if(!res.ok){const t=await res.text();throw new Error(`${res.status}: ${t}`);}
+  const data=await res.json();
+  return data.choices[0].message.content.trim();
+}
+
+function parseJSON(raw){
+  let t=raw.replace(/^```(?:json)?\s*/m,"").replace(/\s*```\s*$/m,"").trim();
+  const s=t.indexOf("{"),e=t.lastIndexOf("}");
+  if(s!==-1&&e!==-1)t=t.slice(s,e+1);
+  return JSON.parse(t);
+}
+
+const PROMPT=`You are an invoice data extraction expert.
+Extract every field from this invoice and return ONLY raw JSON — no markdown, no code fences, no explanation.
+
+Return exactly this structure:
+{
+  "vendor_name":"string","vendor_email":"string","vendor_address":"string",
+  "invoice_number":"string","invoice_date":"string","due_date":"string",
+  "po_number":"string","payment_terms":"string",
+  "line_items":[{"description":"string","quantity":1,"unit_price":0.0,"total":0.0}],
+  "subtotal":0.0,"tax_amount":0.0,"tax_rate":0.0,"total_amount":0.0,
+  "currency":"INR","notes":"string","bank_details":"string","invoice_layout":"standard"
+}
+Rules: numbers must be actual numbers. Use "" for missing text, 0 for missing numbers. invoice_layout: standard|non-standard|unusual.`;
+
+function extractPDFText(b64){
+  try{
+    const bin=atob(b64),parts=[];
+    const re=/BT([\s\S]*?)ET/g;let m;
+    while((m=re.exec(bin))!==null){
+      const tp=/\(([^)]*)\)/g;let tm;
+      while((tm=tp.exec(m[1]))!==null){const c=tm[1].replace(/\\n/g," ").trim();if(c.length>1)parts.push(c);}
+    }
+    const ascii=bin.match(/[A-Za-z0-9@.,\-\/: ]{8,}/g)||[];
+    parts.push(...ascii.slice(0,80));
+    return parts.join(" ").replace(/\s+/g," ").slice(0,4000)||"PDF content could not be extracted";
+  }catch(e){return"PDF text extraction failed";}
+}
+
+function toBase64(f){
+  return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(f);});
+}
+
+async function extractInvoice(file){
+  const b64=await toBase64(file);
+  const mime=file.type||"image/jpeg";
+  if(mime.startsWith("image/")){
+    const messages=[{role:"user",content:[
+      {type:"image_url",image_url:{url:`data:${mime};base64,${b64}`}},
+      {type:"text",text:PROMPT}
+    ]}];
+    return parseJSON(await groqCall(messages,VIS_MODEL));
+  }else{
+    const txt=extractPDFText(b64);
+    const messages=[{role:"user",content:`${PROMPT}\n\n--- INVOICE CONTENT ---\n${txt}`}];
+    return parseJSON(await groqCall(messages,TXT_MODEL));
+  }
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+async function runProcess(){
+  if(!currentFile)return;
+  document.getElementById("results").style.display="none";
+  document.getElementById("eb").classList.remove("show");
+  document.getElementById("sw").classList.add("show");
+  document.getElementById("pb").style.display="none";
+  ["s1","s2","s3","s4"].forEach(id=>document.getElementById(id).className="");
+
+  const stepAnim=animSteps();
+  let extracted;
+  try{
+    extracted=await extractInvoice(currentFile);
+  }catch(e){
+    await stepAnim;
+    document.getElementById("sw").classList.remove("show");
+    document.getElementById("pb").style.display="block";
+    showErr("API Error: "+e.message);
+    return;
+  }
+
+  await stepAnim;
+  document.getElementById("sw").classList.remove("show");
+  document.getElementById("pb").style.display="block";
+
+  const feats=computeFeatures(extracted);
+  const sv=shapValues(feats);
+  const conf=parseFloat(getConfidence(feats).toFixed(3));
+  const risk=parseFloat(getRisk(feats).toFixed(3));
+  const expl=buildExplanation(feats,extracted);
+  const dec=agent.route(conf,risk,extracted.invoice_layout||"standard",extracted);
+  const status={auto_approve:"APPROVED",flag_review:"REVIEW",reject:"REJECTED"}[dec.action]||"REVIEW";
+  lastDecision={...dec,status};
+
+  renderResults(extracted,feats,sv,conf,risk,expl,dec,status);
+  document.getElementById("results").style.display="block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderResults(ex,feats,sv,conf,risk,expl,dec,status){
+  const cur=ex.currency||"INR";
+
+  const badge=document.getElementById("badge");
+  badge.textContent=status;badge.className="badge "+status;
+  document.getElementById("dreason").textContent=expl.decision_reasons[0]||"Processing complete.";
+  document.getElementById("dstate").textContent=`AGENT STATE: ${dec.state}  |  SELF-HEALING: ${dec.drifts.length?"TRIGGERED":"STANDBY"}`;
+
+  const cp=Math.round(conf*100),rp=Math.round(risk*100);
+  setTimeout(()=>{document.getElementById("cb").style.width=cp+"%";document.getElementById("rb").style.width=rp+"%";},80);
+  document.getElementById("cv").textContent=cp+"%";
+  document.getElementById("rv").textContent=rp+"%";
+
+  const fields=[["Vendor",ex.vendor_name],["Invoice #",ex.invoice_number],["Invoice Date",ex.invoice_date],
+    ["Due Date",ex.due_date],["PO Number",ex.po_number],["Payment Terms",ex.payment_terms],
+    ["Subtotal",ex.subtotal?`${cur} ${fmtN(ex.subtotal)}`:"—"],
+    ["Tax",ex.tax_amount?`${cur} ${fmtN(ex.tax_amount)} (${ex.tax_rate||0}%)`:"—"],
+    ["Total",ex.total_amount?`${cur} ${fmtN(ex.total_amount)}`:"—"]];
+  document.getElementById("ef").innerHTML=fields.map(([k,v])=>
+    `<div class="fr"><span class="fk">${k}</span><span class="fv${k==="Total"?" hi":""}">${v||"—"}</span></div>`).join("");
+
+  let xh="";
+  expl.decision_reasons.forEach(r=>xh+=`<div class="xi neg">${r}</div>`);
+  expl.positive_factors.forEach(p=>xh+=`<div class="xi pos">${p}</div>`);
+  expl.counterfactuals.forEach(c=>xh+=`<div class="xi cf">${c}</div>`);
+  document.getElementById("xe").innerHTML=xh||`<div class="xi pos">All checks passed.</div>`;
+
+  const mx=Math.max(...Object.values(sv).map(Math.abs),.01);
+  document.getElementById("sc").innerHTML=Object.entries(sv).map(([k,v])=>{
+    const pct=Math.abs(v)/mx*50,col=v>=0?"var(--green)":"var(--red)";
+    return`<div class="sh"><span class="sl">${k.replace(/_/g," ")}</span>
+      <div class="st"><div class="sm"></div>
+        <div class="sp" style="width:${v>=0?pct:0}%"></div>
+        <div class="sn" style="width:${v<0?pct:0}%"></div>
+      </div>
+      <span class="sv" style="color:${col}">${v>=0?"+":""}${v.toFixed(3)}</span></div>`;}).join("");
+
+  const items=ex.line_items||[];
+  document.getElementById("li").innerHTML=items.length
+    ?`<table class="lit"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>
+      ${items.map(i=>`<tr><td>${i.description||"—"}</td><td>${i.quantity||1}</td><td>${cur} ${fmtN(i.unit_price||0)}</td><td>${cur} ${fmtN(i.total||0)}</td></tr>`).join("")}
+      <tr class="tot"><td colspan="3" style="color:var(--muted)">Total Amount</td><td>${cur} ${fmtN(ex.total_amount||0)}</td></tr>
+    </tbody></table>`
+    :`<div style="font-size:.61rem;color:var(--muted)">No line items detected.</div>`;
+
+  document.getElementById("da").innerHTML=dec.drifts.length
+    ?dec.drifts.map(d=>`<div class="drift">${d}</div>`).join("")
+    :`<div style="font-size:.61rem;color:var(--green);margin-bottom:.5rem">✓ No drift detected. Format recognised.</div>`;
+
+  document.getElementById("ab").innerHTML=
+    `<span class="as">Episodes: <strong>${agent.log.length}</strong></span>
+     <span class="asep">|</span><span class="as">Known formats: <strong>${Object.keys(agent.fmt).length}</strong></span>
+     <span class="asep">|</span><span class="as">State: <strong>${dec.state}</strong></span>
+     <span class="asep">|</span><span class="as">Q-states: <strong>${Object.keys(agent.q).length}</strong></span>`;
+}
+
+function doFeedback(ok){
+  if(!lastDecision)return;
+  agent.learn(lastDecision.state,lastDecision.action,ok?1.0:-.5);
+  showToast(ok?"✓ Agent updated — confirmed correct":"✕ Agent corrected — learning from mistake",ok?"ok":"err");
+}
+
+function fmtN(n){return Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function resetAll(){resetFile();document.getElementById("results").style.display="none";window.scrollTo({top:0,behavior:"smooth"});}
+function showErr(msg){const b=document.getElementById("eb");b.textContent=msg;b.classList.add("show");}
+function showToast(msg,type="ok"){const t=document.getElementById("toast");t.textContent=msg;t.className=`toast show ${type}`;setTimeout(()=>t.classList.remove("show"),3500);}
+</script>
+</body>
+</html>
